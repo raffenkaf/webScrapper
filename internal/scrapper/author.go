@@ -1,0 +1,83 @@
+package scrapper
+
+import (
+	"context"
+	"fmt"
+	"github.com/PuerkitoBio/goquery"
+	"github.com/gocolly/colly/v2"
+	"myWebScrapper/internal/cache"
+	"myWebScrapper/internal/helpers"
+	"myWebScrapper/internal/model"
+	"myWebScrapper/internal/repositories"
+	"strconv"
+	"strings"
+)
+
+func scrapAuthorPage(htmlElement *colly.HTMLElement) {
+	var internalAuthorId int64
+
+	searchDom := htmlElement.DOM
+	externalAuthorId := extractAuthorIDFromURL(htmlElement.Request.URL.String())
+
+	searchDom.Find("a[href^='/b/']").Each(func(_ int, subSelection *goquery.Selection) {
+		link, _ := subSelection.Attr("href")
+
+		bookId := extractBookIDFromURL(link)
+
+		if !helpers.IsANumber(bookId) {
+			return
+		}
+
+		cache.Client.LPush(context.Background(), model.RedisBookToVisitQueue, "https://flibusta.is/b/"+bookId)
+	})
+
+	internalAuthorId = repositories.GetInternalAuthorIdByExternalId(externalAuthorId, model.FlibustaLibraryId)
+	if internalAuthorId < 1 {
+		authorName := searchDom.Find("div#main h1.title").First().Text()
+		internalAuthorId = repositories.CreateAuthor(model.Author{Name: authorName})
+
+		repositories.BindAuthorsToExternalLib(model.AuthorToExternalLib{
+			InternalAuthorId: internalAuthorId,
+			ExternalAuthorId: externalAuthorId,
+			ExternalLibId:    model.FlibustaLibraryId,
+		})
+	}
+}
+
+func determineNextAuthorVisitLink() (string, bool) {
+	linkToVisit, _ := cache.Client.RPop(context.Background(), model.RedisAuthorToVisitQueue).Result()
+
+	if linkToVisit == "" {
+		return "", false
+	}
+
+	externalAuthorId := extractAuthorIDFromURL(linkToVisit)
+	redisKeyForTheAuthor := formRedisKeyForTheAuthor(model.FlibustaLibraryId, externalAuthorId)
+	exists, err := cache.Client.Exists(context.Background(), redisKeyForTheAuthor).Result()
+
+	if err != nil {
+		panic(err)
+	}
+
+	if exists == 1 {
+		fmt.Println("Already checked author with ID:", externalAuthorId)
+		return determineNextAuthorVisitLink()
+	}
+
+	return linkToVisit, true
+}
+
+func formRedisKeyForTheAuthor(externalLibraryID int, externalAuthorId string) string {
+	return model.RedisChackedAuthorLinks + strconv.Itoa(externalLibraryID) + ":" + externalAuthorId
+}
+
+func rememberAuthorAsChecked(htmlElement *colly.HTMLElement) {
+	externalAuthorId := extractAuthorIDFromURL(htmlElement.Request.URL.String())
+	redisKeyForAuthor := formRedisKeyForTheAuthor(model.FlibustaLibraryId, externalAuthorId)
+	cache.Client.Set(context.Background(), redisKeyForAuthor, "checked", TTLForLinkRecheck)
+}
+
+func extractAuthorIDFromURL(linkToVisit string) string {
+	authorIdWithGarbage := strings.Split(linkToVisit, "a/")[1]
+	return strings.Split(authorIdWithGarbage, "/")[0]
+}

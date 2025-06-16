@@ -1,4 +1,4 @@
-package main
+package just_some_file
 
 import (
 	"context"
@@ -37,7 +37,7 @@ var (
 	pageType           string        = PageTypeNone
 )
 
-func main() {
+func ex_main() {
 	collector := colly.NewCollector(colly.AllowedDomains("flibusta.is"))
 
 	collector.OnRequest(func(request *colly.Request) {

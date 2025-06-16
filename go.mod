@@ -6,9 +6,11 @@ toolchain go1.23.8
 
 require (
 	github.com/PuerkitoBio/goquery v1.10.2
+	github.com/caarlos0/env/v10 v10.0.0
 	github.com/go-rod/rod v0.116.2
 	github.com/go-sql-driver/mysql v1.9.2
 	github.com/gocolly/colly/v2 v2.2.0
+	github.com/joho/godotenv v1.5.1
 	github.com/redis/go-redis/v9 v9.8.0
 )
 

@@ -1,4 +1,4 @@
-package main
+package just_some_file
 
 import (
 	"database/sql"
@@ -53,12 +53,12 @@ func mainAI() {
 	defer db.Close()
 }
 
-//func getRedisClient() *redis.Client {
+//func getRedisClient() *cache.Client {
 //	if CurrentRedisClient != nil {
 //		return CurrentRedisClient
 //	}
 //
-//	CurrentRedisClient := redis.NewClient(&redis.Options{
+//	CurrentRedisClient := cache.NewClient(&cache.Options{
 //		Addr:     "localhost:6379",
 //		Password: "", // No password set
 //		DB:       0,  // Use default DB
