@@ -2,7 +2,6 @@ package repositories
 
 import (
 	"database/sql"
-	"fmt"
 	"log"
 	"myWebScrapper/internal/db"
 	"myWebScrapper/internal/model"
@@ -61,7 +60,7 @@ func BindBookToGenre(bookToGenreBinding model.BookToGenre) {
 	_, errorInLastInsertId := result.LastInsertId()
 
 	if errorInLastInsertId != nil {
-		fmt.Println("Error while inserting genre for the book:", errorInLastInsertId)
+		log.Fatal("Error while inserting genre for the book:", errorInLastInsertId)
 	}
 }
 
@@ -70,7 +69,7 @@ func UpdateBookAverageScore(averageScore float64, internalBookId int) {
 	_, err := db.DB.Exec(updateQuery, averageScore, internalBookId)
 
 	if err != nil {
-		fmt.Println("Error while updating average score for the book:", err)
+		log.Fatal("Error while updating average score for the book:", err)
 	}
 }
 
@@ -79,6 +78,6 @@ func UpdateBookSeriesId(bookId int, seriesId int64) {
 	_, err := db.DB.Exec(query, seriesId, bookId)
 
 	if err != nil {
-		fmt.Println("Error while updating series for the book:", err)
+		log.Fatal("Error while updating series for the book:", err)
 	}
 }

@@ -2,9 +2,9 @@ package scrapper
 
 import (
 	"context"
-	"fmt"
 	"github.com/PuerkitoBio/goquery"
 	"github.com/gocolly/colly/v2"
+	"log"
 	"myWebScrapper/internal/cache"
 	"myWebScrapper/internal/helpers"
 	"myWebScrapper/internal/model"
@@ -19,7 +19,7 @@ func scrapAuthorPage(htmlElement *colly.HTMLElement) {
 	searchDom := htmlElement.DOM
 	externalAuthorId := extractAuthorIDFromURL(htmlElement.Request.URL.String())
 
-	searchDom.Find("a[href^='/b/']").Each(func(_ int, subSelection *goquery.Selection) {
+	searchDom.Find("div#main form a[href^='/b/']").Each(func(_ int, subSelection *goquery.Selection) {
 		link, _ := subSelection.Attr("href")
 
 		bookId := extractBookIDFromURL(link)
@@ -60,7 +60,7 @@ func determineNextAuthorVisitLink() (string, bool) {
 	}
 
 	if exists == 1 {
-		fmt.Println("Already checked author with ID:", externalAuthorId)
+		log.Println("Already checked author with ID:", externalAuthorId)
 		return determineNextAuthorVisitLink()
 	}
 

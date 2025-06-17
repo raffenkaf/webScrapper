@@ -2,10 +2,9 @@ package cache
 
 import (
 	"context"
-	"fmt"
-	"time"
-
 	"github.com/redis/go-redis/v9"
+	"log"
+	"time"
 )
 
 var Client *redis.Client
@@ -15,6 +14,7 @@ type Config struct {
 	Addr     string
 	Password string
 	DB       int
+	Protocol int
 }
 
 // Connect initializes the global Redis client
@@ -23,14 +23,15 @@ func Connect(config Config) error {
 		Addr:     config.Addr,
 		Password: config.Password,
 		DB:       config.DB,
+		Protocol: config.Protocol,
 	})
 
 	// Ping to verify connection
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
 	if err := Client.Ping(ctx).Err(); err != nil {
-		return fmt.Errorf("failed to connect to redis: %w", err)
+		log.Fatal("failed to connect to redis: %w", err)
 	}
 
 	return nil

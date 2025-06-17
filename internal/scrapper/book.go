@@ -2,9 +2,9 @@ package scrapper
 
 import (
 	"context"
-	"fmt"
 	"github.com/PuerkitoBio/goquery"
 	"github.com/gocolly/colly/v2"
+	"log"
 	"myWebScrapper/internal/cache"
 	"myWebScrapper/internal/model"
 	"myWebScrapper/internal/repositories"
@@ -32,7 +32,7 @@ func determineNextBookVisitLink() (string, bool) {
 	}
 
 	if exists == 1 {
-		fmt.Println("Already checked book with ID:", externalBookId)
+		log.Println("Already checked book with ID:", externalBookId)
 		return determineNextBookVisitLink()
 	}
 
@@ -69,18 +69,30 @@ func scrapBookPage(htmlElement *colly.HTMLElement) {
 
 func searchAndUpdateBookAuthors(dom *goquery.Selection, internalBookId int) {
 	dom.Find("h1.title").NextAll().EachWithBreak(func(_ int, selection *goquery.Selection) bool {
-		if selection.Is("a[href^='/a/']") {
-			link, _ := selection.Attr("href")
-			externalAuthorId := extractAuthorIDFromURL(link)
-			internalAuthorId := repositories.GetInternalAuthorIdByExternalId(externalAuthorId, model.FlibustaLibraryId)
-			repositories.BindAuthorToBook(model.AuthorToBook{AuthorId: internalAuthorId, BookId: internalBookId})
+		if selection.Is("div") {
 			return false
 		}
 
-		if selection.Is("p.genre") {
-			return false
+		if !selection.Is("a[href^='/a/']") {
+			return true
 		}
 
+		link, _ := selection.Attr("href")
+		externalAuthorId := extractAuthorIDFromURL(link)
+		internalAuthorId := repositories.GetInternalAuthorIdByExternalId(externalAuthorId, model.FlibustaLibraryId)
+
+		if internalAuthorId < 1 {
+			authorName := selection.Text()
+			internalAuthorId = repositories.CreateAuthor(model.Author{Name: authorName})
+
+			repositories.BindAuthorsToExternalLib(model.AuthorToExternalLib{
+				InternalAuthorId: internalAuthorId,
+				ExternalAuthorId: externalAuthorId,
+				ExternalLibId:    model.FlibustaLibraryId,
+			})
+		}
+
+		repositories.BindAuthorToBook(model.AuthorToBook{AuthorId: internalAuthorId, BookId: internalBookId})
 		return true
 	})
 }

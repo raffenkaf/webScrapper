@@ -2,7 +2,7 @@ package repositories
 
 import (
 	"database/sql"
-	"fmt"
+	"log"
 	"myWebScrapper/internal/db"
 	"myWebScrapper/internal/model"
 )
@@ -25,7 +25,7 @@ func BindGenreToExternalLib(genreToExternalLibBinding model.GenreToExternalLib) 
 	)
 
 	if err != nil {
-		fmt.Println("Error binding genre to external lib:", err)
+		log.Fatal("Error binding genre to external lib:", err)
 	}
 }
 

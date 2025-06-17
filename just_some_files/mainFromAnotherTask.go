@@ -1,4 +1,4 @@
-package just_some_file
+package just_some_files
 
 import (
 	"database/sql"

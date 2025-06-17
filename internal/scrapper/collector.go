@@ -1,8 +1,8 @@
 package scrapper
 
 import (
-	"fmt"
 	"log"
+	"net/http"
 	"strings"
 	"time"
 
@@ -18,7 +18,7 @@ const (
 	BaseUserAgent                    = "Mozilla/5.0 (compatible; GoScraper/1.0)"
 	RequestBaseDelayInSeconds        = 1
 	RequestRandomDelayInMilliseconds = 1500
-	CollyMaxDepth                    = 1
+	CollyMaxDepth                    = 4
 	UrlMarkerForAuthorPage           = "flibusta.is/a/"
 	UrlMarkerForBookPage             = "flibusta.is/b/"
 	UrlMarkerForAuthorListPage       = "flibusta.is/makebooklist"
@@ -32,7 +32,7 @@ var (
 // New returns a ready-to-use Colly collector with all callbacks set up.
 func New() *colly.Collector {
 	collector := colly.NewCollector(
-		colly.Async(true),
+		//colly.Async(true),
 		colly.UserAgent(BaseUserAgent),
 		colly.AllowedDomains(FlibustaBaseURL),
 		colly.MaxDepth(CollyMaxDepth),
@@ -40,12 +40,23 @@ func New() *colly.Collector {
 
 	// Set delay between requests (throttling)
 	err := collector.Limit(&colly.LimitRule{
-		DomainGlob:  "*",
+		DomainGlob:  "flibusta.is",
 		Delay:       RequestBaseDelayInSeconds * time.Second,
 		RandomDelay: RequestRandomDelayInMilliseconds * time.Millisecond,
 	})
+
+	collector.WithTransport(&http.Transport{
+		MaxIdleConns:       10,
+		IdleConnTimeout:    30 * time.Second,
+		DisableCompression: false,
+	})
+
+	collector.SetClient(&http.Client{
+		Timeout: 20 * time.Second, // or longer if needed
+	})
+
 	if err != nil {
-		return nil
+		panic(err)
 	}
 
 	collector.OnRequest(func(request *colly.Request) {
@@ -67,13 +78,32 @@ func New() *colly.Collector {
 
 	collector.OnScraped(func(response *colly.Response) {
 		DetermineAndVisitNextLink(collector)
+		resetContext(response.Request.Ctx)
 	})
 
 	return collector
 }
 
+func resetContext(ctx *colly.Context) {
+
+}
+
 func onErrorHandler(response *colly.Response, err error) {
-	fmt.Println("There is an error "+err.Error()+" while visiting the page:", response.Request.URL.String())
+	retries := response.Request.Ctx.GetAny("retries")
+
+	count := 0
+	if retries != nil {
+		count = retries.(int)
+	}
+
+	if count < 3 {
+		log.Println("Error occurred: ", response.Request.URL, "Retrying... ", count+1)
+		response.Request.Ctx.Put("retries", count+1)
+		time.Sleep(5 * time.Second) // wait before retrying
+		response.Request.Retry()
+	} else {
+		log.Fatal("There is an error "+err.Error()+" while visiting the page:", response.Request.URL.String())
+	}
 }
 
 func onHrefHandler(htmlElement *colly.HTMLElement) {
@@ -129,11 +159,9 @@ func DetermineAndVisitNextLink(collector *colly.Collector) bool {
 	}
 
 	if !isFound {
-		fmt.Println("No more links to visit, exiting...")
+		log.Println("No more links to visit, exiting...")
 		return false
 	}
-
-	time.Sleep(1 * time.Second)
 
 	collector.Visit(nextVisitLink)
 	return true

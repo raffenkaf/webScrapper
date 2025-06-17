@@ -19,7 +19,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	//collector := scrapper.New()
+	collector := scrapper.New()
 	scrapper.SeedQueues()
-	//scrapper.DetermineAndVisitNextLink(collector)
+	scrapper.DetermineAndVisitNextLink(collector)
 }

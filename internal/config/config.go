@@ -20,7 +20,8 @@ type Config struct {
 	Redis struct {
 		Addr     string `env:"REDIS_ADDR"     envDefault:"localhost:6379"`
 		Password string `env:"REDIS_PASSWORD" envDefault:""`
-		DB       int    `env:"REDIS_DB"       envDefault:"2"`
+		DB       int    `env:"REDIS_DB"       envDefault:"0"`
+		Protocol int    `env:"REDIS_PROTOCOL" envDefault:"2"`
 	}
 }
 

@@ -2,7 +2,6 @@ package repositories
 
 import (
 	"database/sql"
-	"fmt"
 	"log"
 	"myWebScrapper/internal/db"
 	"myWebScrapper/internal/model"
@@ -34,7 +33,7 @@ func BindAuthorsToExternalLib(authorToExternalLibBinding model.AuthorToExternalL
 	)
 
 	if err != nil {
-		fmt.Println("Error binding author to external lib:", err)
+		log.Fatal("Error binding author to external lib:", err)
 	}
 }
 
@@ -58,6 +57,6 @@ func BindAuthorToBook(authorToBookBinding model.AuthorToBook) {
 
 	_, err := db.DB.Exec(insertQuery, authorToBookBinding.AuthorId, authorToBookBinding.BookId)
 	if err != nil {
-		log.Fatal("Error binding author to book:", err)
+		log.Fatal("Error binding author to book:", err, authorToBookBinding.AuthorId, authorToBookBinding.BookId)
 	}
 }

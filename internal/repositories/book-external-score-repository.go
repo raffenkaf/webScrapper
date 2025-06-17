@@ -1,7 +1,7 @@
 package repositories
 
 import (
-	"fmt"
+	"log"
 	"myWebScrapper/internal/db"
 	"myWebScrapper/internal/model"
 )
@@ -18,6 +18,6 @@ func CreateBookExternalScore(score model.BookExternalScore) {
 	)
 
 	if err != nil {
-		fmt.Println("Error while inserting average score:", err)
+		log.Fatal("Error while inserting average score:", err)
 	}
 }
