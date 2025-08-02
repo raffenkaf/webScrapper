@@ -2,8 +2,8 @@ package repositories
 
 import (
 	"database/sql"
-	"myWebScrapper/internal/db"
-	"myWebScrapper/internal/model"
+	"myWebScrapper/src/internal/db"
+	"myWebScrapper/src/internal/model"
 )
 
 func CreateSeries(series model.Series) int64 {

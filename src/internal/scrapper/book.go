@@ -5,26 +5,26 @@ import (
 	"github.com/PuerkitoBio/goquery"
 	"github.com/gocolly/colly/v2"
 	"log"
-	"myWebScrapper/internal/cache"
-	"myWebScrapper/internal/model"
-	"myWebScrapper/internal/repositories"
+	"myWebScrapper/src/internal/cache"
+	model2 "myWebScrapper/src/internal/model"
+	repositories2 "myWebScrapper/src/internal/repositories"
 	"strconv"
 	"strings"
 )
 
 func formRedisKeyForTheBook(libraryId int, externalBookId string) string {
-	return model.RedisCheckedBookLinks + strconv.Itoa(libraryId) + ":" + externalBookId
+	return model2.RedisCheckedBookLinks + strconv.Itoa(libraryId) + ":" + externalBookId
 }
 
 func determineNextBookVisitLink() (string, bool) {
-	linkToVisit, _ := cache.Client.RPop(context.Background(), model.RedisBookToVisitQueue).Result()
+	linkToVisit, _ := cache.Client.RPop(context.Background(), model2.RedisBookToVisitQueue).Result()
 
 	if linkToVisit == "" {
 		return "", false
 	}
 
 	externalBookId := extractBookIDFromURL(linkToVisit)
-	redisKeyForTheBook := formRedisKeyForTheBook(model.FlibustaLibraryId, externalBookId)
+	redisKeyForTheBook := formRedisKeyForTheBook(model2.FlibustaLibraryId, externalBookId)
 	exists, err := cache.Client.Exists(context.Background(), redisKeyForTheBook).Result()
 
 	if err != nil {
@@ -48,16 +48,16 @@ func scrapBookPage(htmlElement *colly.HTMLElement) {
 	searchDOM := htmlElement.DOM
 	externalBookId := extractBookIDFromURL(htmlElement.Request.URL.String())
 
-	internalBookId, isNecessityToCreateNewBook := repositories.GetInternalBookIdByExternalBookId(externalBookId, model.FlibustaLibraryId)
+	internalBookId, isNecessityToCreateNewBook := repositories2.GetInternalBookIdByExternalBookId(externalBookId, model2.FlibustaLibraryId)
 	if isNecessityToCreateNewBook {
 		bookTitle := searchDOM.Find("div#main h1.title").First().Text()
-		internalBookId = repositories.CreateBook(model.Book{
+		internalBookId = repositories2.CreateBook(model2.Book{
 			Name: bookTitle,
 		})
-		repositories.BindBookToExternalLib(model.BookToExternalLib{
+		repositories2.BindBookToExternalLib(model2.BookToExternalLib{
 			ExternalBookId: externalBookId,
 			InternalBookId: internalBookId,
-			ExternalLibId:  model.FlibustaLibraryId,
+			ExternalLibId:  model2.FlibustaLibraryId,
 		})
 	}
 
@@ -79,20 +79,20 @@ func searchAndUpdateBookAuthors(dom *goquery.Selection, internalBookId int) {
 
 		link, _ := selection.Attr("href")
 		externalAuthorId := extractAuthorIDFromURL(link)
-		internalAuthorId := repositories.GetInternalAuthorIdByExternalId(externalAuthorId, model.FlibustaLibraryId)
+		internalAuthorId := repositories2.GetInternalAuthorIdByExternalId(externalAuthorId, model2.FlibustaLibraryId)
 
 		if internalAuthorId < 1 {
 			authorName := selection.Text()
-			internalAuthorId = repositories.CreateAuthor(model.Author{Name: authorName})
+			internalAuthorId = repositories2.CreateAuthor(model2.Author{Name: authorName})
 
-			repositories.BindAuthorsToExternalLib(model.AuthorToExternalLib{
+			repositories2.BindAuthorsToExternalLib(model2.AuthorToExternalLib{
 				InternalAuthorId: internalAuthorId,
 				ExternalAuthorId: externalAuthorId,
-				ExternalLibId:    model.FlibustaLibraryId,
+				ExternalLibId:    model2.FlibustaLibraryId,
 			})
 		}
 
-		repositories.BindAuthorToBook(model.AuthorToBook{AuthorId: internalAuthorId, BookId: internalBookId})
+		repositories2.BindAuthorToBook(model2.AuthorToBook{AuthorId: internalAuthorId, BookId: internalBookId})
 		return true
 	})
 }
@@ -109,14 +109,14 @@ func searchAndUpdateBookScore(searchDOM *goquery.Selection, internalBookId int) 
 		averageScoreAsString = strings.Trim(averageScoreAsString, ", ")
 		averageScoreAsFloat, _ := strconv.ParseFloat(averageScoreAsString, 32)
 
-		repositories.CreateBookExternalScore(
-			model.BookExternalScore{
+		repositories2.CreateBookExternalScore(
+			model2.BookExternalScore{
 				BookId:        internalBookId,
 				Score:         float32(averageScoreAsFloat),
-				ExternalLibId: model.FlibustaLibraryId,
+				ExternalLibId: model2.FlibustaLibraryId,
 			})
 
-		repositories.UpdateBookAverageScore(averageScoreAsFloat, internalBookId)
+		repositories2.UpdateBookAverageScore(averageScoreAsFloat, internalBookId)
 	})
 }
 
@@ -132,23 +132,23 @@ func searchAndUpdateBookSeries(searchDOM *goquery.Selection, internalBookId int)
 		seriesLink, _ := next.Attr("href")
 
 		externalSeriesId := strings.Split(seriesLink, "s/")[1]
-		internalSeriesId, needToCreateNewSeries := repositories.GetInternalSeriesIdByExternalId(externalSeriesId, model.FlibustaLibraryId)
+		internalSeriesId, needToCreateNewSeries := repositories2.GetInternalSeriesIdByExternalId(externalSeriesId, model2.FlibustaLibraryId)
 
 		if needToCreateNewSeries {
-			internalSeriesId = repositories.CreateSeries(model.Series{Name: title})
-			repositories.BindSeriesToExternalLib(model.SeriesToExternalLib{
+			internalSeriesId = repositories2.CreateSeries(model2.Series{Name: title})
+			repositories2.BindSeriesToExternalLib(model2.SeriesToExternalLib{
 				ExternalSeriesId: externalSeriesId,
 				InternalSeriesId: internalSeriesId,
-				ExternalLibId:    model.FlibustaLibraryId,
+				ExternalLibId:    model2.FlibustaLibraryId,
 			})
 		}
 
-		repositories.UpdateBookSeriesId(internalBookId, internalSeriesId)
+		repositories2.UpdateBookSeriesId(internalBookId, internalSeriesId)
 	})
 }
 
 func searchAndUpdateBookGenres(searchDOM *goquery.Selection, internalBookId int) {
-	repositories.UnbindBookFromGenres(internalBookId)
+	repositories2.UnbindBookFromGenres(internalBookId)
 
 	searchDOM.Find("p.genre a[href]").Each(func(_ int, selection *goquery.Selection) {
 		if !selection.Is("a[href^='/g/']") {
@@ -160,18 +160,18 @@ func searchAndUpdateBookGenres(searchDOM *goquery.Selection, internalBookId int)
 
 		externalGenreId := strings.Split(genreLink, "g/")[1]
 
-		internalGenreId, needToCreateNew := repositories.GetInternalGenreIdByExternalId(externalGenreId, model.FlibustaLibraryId)
+		internalGenreId, needToCreateNew := repositories2.GetInternalGenreIdByExternalId(externalGenreId, model2.FlibustaLibraryId)
 
 		if needToCreateNew {
-			internalGenreId = repositories.CreateGenre(model.Genre{Name: genreName})
-			repositories.BindGenreToExternalLib(model.GenreToExternalLib{
+			internalGenreId = repositories2.CreateGenre(model2.Genre{Name: genreName})
+			repositories2.BindGenreToExternalLib(model2.GenreToExternalLib{
 				ExternalGenreId: externalGenreId,
 				InternalGenreId: internalGenreId,
-				ExternalLibId:   model.FlibustaLibraryId,
+				ExternalLibId:   model2.FlibustaLibraryId,
 			})
 		}
 
-		repositories.BindBookToGenre(model.BookToGenre{
+		repositories2.BindBookToGenre(model2.BookToGenre{
 			BookId:  internalBookId,
 			GenreId: internalGenreId,
 		})
@@ -180,6 +180,6 @@ func searchAndUpdateBookGenres(searchDOM *goquery.Selection, internalBookId int)
 
 func rememberBookAsChecked(htmlElement *colly.HTMLElement) {
 	externalAuthorId := extractBookIDFromURL(htmlElement.Request.URL.String())
-	currentRedisKeyForTheBook := formRedisKeyForTheBook(model.FlibustaLibraryId, externalAuthorId)
+	currentRedisKeyForTheBook := formRedisKeyForTheBook(model2.FlibustaLibraryId, externalAuthorId)
 	cache.Client.Set(context.Background(), currentRedisKeyForTheBook, "checked", TTLForLinkRecheck)
 }

@@ -2,20 +2,23 @@ package main
 
 import (
 	_ "context"
+	"myWebScrapper/src/internal/cache"
+	"myWebScrapper/src/internal/config"
+	"myWebScrapper/src/internal/db"
+	"myWebScrapper/src/internal/scrapper"
+
 	//"github.com/go-sql-driver/mysql"
 	"log"
-	"myWebScrapper/internal/cache"
-	"myWebScrapper/internal/config"
-	"myWebScrapper/internal/db"
-	"myWebScrapper/internal/scrapper"
 )
 
 func main() {
 	cfg := config.Load() // read env / flags
+
 	if _, err := db.Connect(db.Config(cfg.MySQL)); err != nil {
 		log.Fatal(err)
 	}
-	if err := cache.Connect(cache.Config(cfg.Redis)); err != nil {
+
+	if err := cache.Connect(cache.Config(cfg.RedisConfig)); err != nil {
 		log.Fatal(err)
 	}
 

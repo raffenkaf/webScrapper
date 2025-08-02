@@ -2,8 +2,8 @@ package repositories
 
 import (
 	"log"
-	"myWebScrapper/internal/db"
-	"myWebScrapper/internal/model"
+	"myWebScrapper/src/internal/db"
+	"myWebScrapper/src/internal/model"
 )
 
 func CreateBookExternalScore(score model.BookExternalScore) {

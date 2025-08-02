@@ -23,6 +23,7 @@ const (
 	UrlMarkerForBookPage             = "flibusta.is/b/"
 	UrlMarkerForAuthorListPage       = "flibusta.is/makebooklist"
 	TTLForLinkRecheck                = 24 * time.Hour // 24 hours in seconds
+	ContextKeyForRetries             = "retries"
 )
 
 var (
@@ -85,11 +86,11 @@ func New() *colly.Collector {
 }
 
 func resetContext(ctx *colly.Context) {
-
+	ctx.Put(ContextKeyForRetries, 0)
 }
 
 func onErrorHandler(response *colly.Response, err error) {
-	retries := response.Request.Ctx.GetAny("retries")
+	retries := response.Request.Ctx.GetAny(ContextKeyForRetries)
 
 	count := 0
 	if retries != nil {
@@ -98,12 +99,14 @@ func onErrorHandler(response *colly.Response, err error) {
 
 	if count < 3 {
 		log.Println("Error occurred: ", response.Request.URL, "Retrying... ", count+1)
-		response.Request.Ctx.Put("retries", count+1)
+		response.Request.Ctx.Put(ContextKeyForRetries, count+1)
 		time.Sleep(5 * time.Second) // wait before retrying
 		response.Request.Retry()
-	} else {
-		log.Fatal("There is an error "+err.Error()+" while visiting the page:", response.Request.URL.String())
+
+		return
 	}
+
+	log.Fatal("There is an error "+err.Error()+" while visiting the page:", response.Request.URL.String())
 }
 
 func onHrefHandler(htmlElement *colly.HTMLElement) {

@@ -1,0 +1,4 @@
+mysql/root_db_password.env
+mysql/root_db_user.env
+mysql/db_password.env
+mysql/db_user.env

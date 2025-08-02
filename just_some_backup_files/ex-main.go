@@ -1,4 +1,4 @@
-package just_some_files
+package just_some_backup_files
 
 import (
 	"context"

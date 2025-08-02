@@ -3,8 +3,8 @@ package repositories
 import (
 	"database/sql"
 	"log"
-	"myWebScrapper/internal/db"
-	"myWebScrapper/internal/model"
+	"myWebScrapper/src/internal/db"
+	"myWebScrapper/src/internal/model"
 )
 
 func CreateGenre(genre model.Genre) int64 {

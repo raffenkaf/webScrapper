@@ -5,10 +5,10 @@ import (
 	"github.com/PuerkitoBio/goquery"
 	"github.com/gocolly/colly/v2"
 	"log"
-	"myWebScrapper/internal/cache"
-	"myWebScrapper/internal/helpers"
-	"myWebScrapper/internal/model"
-	"myWebScrapper/internal/repositories"
+	"myWebScrapper/src/internal/cache"
+	"myWebScrapper/src/internal/helpers"
+	model2 "myWebScrapper/src/internal/model"
+	"myWebScrapper/src/internal/repositories"
 	"strconv"
 	"strings"
 )
@@ -28,31 +28,31 @@ func scrapAuthorPage(htmlElement *colly.HTMLElement) {
 			return
 		}
 
-		cache.Client.LPush(context.Background(), model.RedisBookToVisitQueue, "https://flibusta.is/b/"+bookId)
+		cache.Client.LPush(context.Background(), model2.RedisBookToVisitQueue, "https://flibusta.is/b/"+bookId)
 	})
 
-	internalAuthorId = repositories.GetInternalAuthorIdByExternalId(externalAuthorId, model.FlibustaLibraryId)
+	internalAuthorId = repositories.GetInternalAuthorIdByExternalId(externalAuthorId, model2.FlibustaLibraryId)
 	if internalAuthorId < 1 {
 		authorName := searchDom.Find("div#main h1.title").First().Text()
-		internalAuthorId = repositories.CreateAuthor(model.Author{Name: authorName})
+		internalAuthorId = repositories.CreateAuthor(model2.Author{Name: authorName})
 
-		repositories.BindAuthorsToExternalLib(model.AuthorToExternalLib{
+		repositories.BindAuthorsToExternalLib(model2.AuthorToExternalLib{
 			InternalAuthorId: internalAuthorId,
 			ExternalAuthorId: externalAuthorId,
-			ExternalLibId:    model.FlibustaLibraryId,
+			ExternalLibId:    model2.FlibustaLibraryId,
 		})
 	}
 }
 
 func determineNextAuthorVisitLink() (string, bool) {
-	linkToVisit, _ := cache.Client.RPop(context.Background(), model.RedisAuthorToVisitQueue).Result()
+	linkToVisit, _ := cache.Client.RPop(context.Background(), model2.RedisAuthorToVisitQueue).Result()
 
 	if linkToVisit == "" {
 		return "", false
 	}
 
 	externalAuthorId := extractAuthorIDFromURL(linkToVisit)
-	redisKeyForTheAuthor := formRedisKeyForTheAuthor(model.FlibustaLibraryId, externalAuthorId)
+	redisKeyForTheAuthor := formRedisKeyForTheAuthor(model2.FlibustaLibraryId, externalAuthorId)
 	exists, err := cache.Client.Exists(context.Background(), redisKeyForTheAuthor).Result()
 
 	if err != nil {
@@ -68,12 +68,12 @@ func determineNextAuthorVisitLink() (string, bool) {
 }
 
 func formRedisKeyForTheAuthor(externalLibraryID int, externalAuthorId string) string {
-	return model.RedisChackedAuthorLinks + strconv.Itoa(externalLibraryID) + ":" + externalAuthorId
+	return model2.RedisChackedAuthorLinks + strconv.Itoa(externalLibraryID) + ":" + externalAuthorId
 }
 
 func rememberAuthorAsChecked(htmlElement *colly.HTMLElement) {
 	externalAuthorId := extractAuthorIDFromURL(htmlElement.Request.URL.String())
-	redisKeyForAuthor := formRedisKeyForTheAuthor(model.FlibustaLibraryId, externalAuthorId)
+	redisKeyForAuthor := formRedisKeyForTheAuthor(model2.FlibustaLibraryId, externalAuthorId)
 	cache.Client.Set(context.Background(), redisKeyForAuthor, "checked", TTLForLinkRecheck)
 }
 
